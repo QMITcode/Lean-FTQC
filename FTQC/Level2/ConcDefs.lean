@@ -51,8 +51,21 @@ def prepMap (n1 q : ℕ) : List ℕ := dataMap q ++ (List.range 4).map (7 * n1 +
 /-- data block and ancilla slot `e` of an error correction -/
 def ecMap (n1 q e : ℕ) : List ℕ := dataMap q ++ (List.range 22).map (11 * n1 + 22 * e + ·)
 
-/-- an instance: template ticks and qubit map -/
-abbrev Inst := List (List OpN) × List ℕ
+/-- a correction step of a template: after relative tick `tick`, read the parities of the
+X part over the template rows with indices `keys` (bit `i` of the key from `keys[i]`), look the key
+up in `table`, and add the resulting 7-bit mask, in the X sector (`zsec = false`) or the Z sector,
+to the block of local qubits `target, …, target + 6` -/
+structure CStep where
+  tick : ℕ
+  keys : List ℕ
+  table : List (ℕ × ℕ)
+  target : ℕ
+  zsec : Bool
+  deriving Repr
+
+/-- an instance: template ticks, template detector rows (local qubits), template correction
+steps, qubit map -/
+abbrev Inst := List (List OpN) × List (List ℕ) × List CStep × List ℕ
 
 end L2
 

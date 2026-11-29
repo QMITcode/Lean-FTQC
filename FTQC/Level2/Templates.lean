@@ -117,4 +117,34 @@ def tpl_measX : List (List OpN) := [
   [],
   []]
 
+/-- detector rows of template `gotoZ` (local qubits) -/
+def rows_gotoZ : List (List ℕ) := [[7], [8], [9], [10]]
+
+/-- detector rows of template `gotoX` (local qubits) -/
+def rows_gotoX : List (List ℕ) := [[7], [8], [9], [10]]
+
+/-- detector rows of template `ec` (local qubits) -/
+def rows_ec : List (List ℕ) := [[14], [15], [16], [17], [25], [26], [27], [28], [7, 8, 9, 10], [8, 9, 11, 12], [9, 10, 12, 13], [18, 19, 20, 21], [19, 20, 22, 23], [20, 21, 23, 24]]
+
+/-- detector rows of template `cx` (local qubits) -/
+def rows_cx : List (List ℕ) := []
+
+/-- detector rows of template `measZ` (local qubits) -/
+def rows_measZ : List (List ℕ) := [[0, 1, 2, 3], [1, 2, 4, 5], [2, 3, 5, 6]]
+
+/-- detector rows of template `measX` (local qubits) -/
+def rows_measX : List (List ℕ) := [[0, 1, 2, 3], [1, 2, 4, 5], [2, 3, 5, 6]]
+
+/-- the hook-correction table of the Goto preparations (key: flag + 2 * check syndrome) -/
+def hookT : List (ℕ × ℕ) := [(3, 72), (7, 2), (9, 6), (11, 8), (13, 32)]
+
+/-- the syndrome decoder table -/
+def decT : List (ℕ × ℕ) := [(1, 1), (2, 16), (3, 2), (4, 64), (5, 8), (6, 32), (7, 4)]
+
+/-- correction steps -/
+def steps_gotoZ : List CStep := [⟨12, [0, 1, 2, 3], hookT, 0, false⟩]
+def steps_gotoX : List CStep := [⟨12, [0, 1, 2, 3], hookT, 0, true⟩]
+def steps_ec : List CStep := [⟨12, [0, 1, 2, 3], hookT, 7, true⟩, ⟨12, [4, 5, 6, 7], hookT, 18, false⟩,
+  ⟨14, [8, 9, 10], decT, 0, false⟩, ⟨15, [11, 12, 13], decT, 0, true⟩]
+
 end FTQC.Q.L2
