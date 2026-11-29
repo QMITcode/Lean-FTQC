@@ -275,6 +275,32 @@ theorem steps_meet [NeZero n1] (C1 : Circuit n1) [NeZero (concN C1)] (k : ℕ)
     have := (lsteps_sound y.1 s0 hs0).1
     omega
 
+lemma goodMap_of_DJ (G : List (Op n1 × ℕ)) (hG : DJ (N := N) G) (p : Op n1 × ℕ) (hp : p ∈ G) :
+    GoodMap (N := N) (mapOf p) (ltypeOf p.1).m := by
+  refine ⟨by rw [mapOf, locMap_length], (List.nodup_flatMap.mp hG.1).1 p hp, fun i hi => ?_⟩
+  have hl : i < (mapOf p).length := by rw [mapOf, locMap_length]; exact hi
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hl, Option.getD_some]
+  exact hG.2 p hp _ (List.getElem_mem hl)
+
+/-- **The bridge for a location.** Across macro step `k`, the corrected frame of `conc C1` on the
+image of location `p` follows the local corrected frame of its template. -/
+theorem loc_bridge [NeZero n1] (C1 : Circuit n1) [NeZero (concN C1)] (k : ℕ)
+    (hk : k < C1.ticks.length)
+    (hG : DJ (N := concN C1) ((MLs C1)[k]'(by rw [MLs_length]; exact hk)))
+    (p : Op n1 × ℕ) (hp : p ∈ (MLs C1)[k]'(by rw [MLs_length]; exact hk))
+    (ins : ℕ → Pat (concN C1) × Pat (concN C1)) :
+    ∀ j ≤ 16, pullP (mapOf p) (ltypeOf p.1).m (Kproc (conc C1) (gsteps C1) ins (16 * k + j)) =
+      KprocFrom (locCirc p.1) (locSteps (ltypeOf p.1))
+        (fun j => pullP (mapOf p) (ltypeOf p.1).m (ins (16 * k + j)))
+        (pullP (mapOf p) (ltypeOf p.1).m (Kproc (conc C1) (gsteps C1) ins (16 * k))) j :=
+  bridge (conc C1) (gsteps C1) ins (locCirc p.1) (locSteps (ltypeOf p.1)) (mapOf p)
+    (goodMap_of_DJ _ hG p hp) (locSteps_ok p.1) (gsteps_target_length C1) (16 * k) 16
+    (fun j hj => by rw [tickOps_conc C1 k j hk hj]; exact (inside_tick _ hG p hp j).1)
+    (fun j hj => by
+      rw [tickOps_conc C1 k j hk hj]
+      exact (inside_tick _ hG p hp j).2.trans (tickOf_eq p j))
+    (fun j hj => steps_meet C1 k hk hG p hp j hj)
+
 end L2
 
 end Q
