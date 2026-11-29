@@ -52,7 +52,9 @@ lemma blk_pull {m : ℕ} (mp mp2 : List ℕ) (ob : ℕ) (hob : ob + 7 ≤ m)
   rw [show (128 : ℕ) = 2 ^ 7 from rfl, Nat.testBit_mod_two_pow, Nat.testBit_div_two_pow]
   by_cases hi : i < 7
   · rw [show i + ob = ob + i by omega, patBits_bit _ _ (by omega), patBits_bit _ _ hi]
-    simp [hi, gat, h i hi]
+    simp only [hi, decide_true, Bool.true_and, gat]
+    simp only [h i hi]
+    rfl
   · simp only [hi, decide_false, Bool.false_and]
     rw [Nat.testBit_lt_two_pow (lt_of_lt_of_le (patBits_lt' _)
       (Nat.pow_le_pow_right (by norm_num) (by omega)))]
@@ -93,8 +95,10 @@ lemma map_in (p : Op n1 × ℕ) (ob : ℕ) (hob : ob ∈ (ltypeOf p.1).inb) :
   cases o <;> simp only [ltypeOf, LT_pz, LT_px, LT_cx, LT_id, LT_mz, LT_mx, List.mem_cons,
     List.mem_singleton, List.not_mem_nil, or_false] at hob
   · rcases hob with rfl | rfl <;>
-      simp [mapOf, locMap, blkQ, dataMap, slotMap, gd_app, gd_mr, hi] <;> omega
-  all_goals subst hob; simp [mapOf, locMap, blkQ, dataMap, ecMap, slotMap, gd_app, gd_mr, hi]
+      simp only [mapOf, locMap, blkQ, dataMap, slotMap, gd_app, gd_mr, List.length_append,
+        List.length_map, List.length_range] <;> split_ifs <;> first | omega | simp_all
+  all_goals subst hob; simp only [mapOf, locMap, blkQ, dataMap, ecMap, slotMap, gd_app, gd_mr,
+    List.length_append, List.length_map, List.length_range] <;> split_ifs <;> first | omega | simp_all
 
 variable (C1 : Circuit n1) [NeZero n1] [NeZero (concN C1)]
 
@@ -195,7 +199,7 @@ theorem u_split (F : L2Facts C1) (σ : ℕ → Pat (concN C1) × Pat (concN C1))
         obtain ⟨b, hb, eb⟩ := hres7 u.2
         exact Or.inr ⟨7, h7, a, ha, b, hb, by rw [ea, eb]⟩
       · -- block 7 is clean
-        have hc7 := hs7 (hcl 7 h7 hob)
+        have hc7 := hs7 (hcl 7 h7 fun e => hob e.symm)
         rw [resOf_zero _ hc7.1, resOf_zero _ hc7.2, Nat.zero_mul, Nat.xor_zero, Nat.xor_zero]
         obtain ⟨a, ha, ea⟩ := resOf_form _ (hm u.1)
         obtain ⟨b, hb, eb⟩ := resOf_form _ (hm u.2)

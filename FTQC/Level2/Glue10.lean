@@ -108,7 +108,7 @@ theorem pulled_loc (F : L2Facts C1) (σ : ℕ → Pat (concN C1) × Pat (concN C
     simp only [tickOf, List.mem_map] at hopy
     obtain ⟨x, hx, hxe⟩ := hopy
     refine ⟨x.idx, mem_locsAt_op _ _ x hx, key _ fun i hi => ?_⟩
-    rw [← hxe, qubits_toOp, List.mem_map] at hi
+    rw [hop, ← hxe, qubits_toOp, List.mem_map] at hi
     obtain ⟨a, ha, hae⟩ := hi
     have hal := ((ok_ops y.1).2 x (tpl_mem y.1 jf x hx)).1 a ha
     have := hinj ⟨a, hal⟩ i hae
@@ -117,7 +117,7 @@ theorem pulled_loc (F : L2Facts C1) (σ : ℕ → Pat (concN C1) × Pat (concN C
     simp only [Circuit.idles, List.mem_map, List.mem_filter, List.mem_finRange, true_and,
       decide_eq_true_eq] at h
     obtain ⟨q, ⟨_, hnm, hnt⟩, hqe⟩ := h
-    have hqi : q ∈ imgOf (N := concN C1) p := hin q (by rw [← hqe]; simp [Op.qubits])
+    have hqi : q ∈ imgOf (N := concN C1) p := hin q (by rw [hop, ← hqe]; simp [Op.qubits])
     obtain ⟨i0, _, hi0⟩ := Finset.mem_image.mp hqi
     refine ⟨[i0.val], mem_locsAt_idle _ _ _ i0.isLt ?_ ?_, key _ fun i hi => ?_⟩
     · -- not measured before
@@ -144,7 +144,7 @@ theorem pulled_loc (F : L2Facts C1) (σ : ℕ → Pat (concN C1) × Pat (concN C
         List.mem_map.mpr ⟨y, hy, rfl⟩⟩, ?_⟩
       rw [qubits_toOp, List.mem_map]
       exact ⟨i0.val, hiy, hi0⟩
-    · rw [← hqe] at hi
+    · rw [hop, ← hqe] at hi
       simp only [Op.qubits, List.mem_singleton] at hi
       rw [← hi0] at hi
       have := hinj i i0 hi

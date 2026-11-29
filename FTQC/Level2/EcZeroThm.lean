@@ -8,6 +8,7 @@ the data block before.
 -/
 import FTQC.Level2.EcZero
 import FTQC.Level2.BridgeFrom
+import FTQC.Level2.Glue1
 
 namespace FTQC
 
@@ -46,11 +47,7 @@ lemma sb_code (x z : ℕ) (hx : x < 128) (hz : z < 128) :
   have hall : ∀ hi < 16, sbCodeOK hi = true := by
     intro hi h
     interval_cases hi
-    all_goals first
-      | exact SB_code_0 | exact SB_code_1 | exact SB_code_2 | exact SB_code_3 | exact SB_code_4
-      | exact SB_code_5 | exact SB_code_6 | exact SB_code_7 | exact SB_code_8 | exact SB_code_9
-      | exact SB_code_10 | exact SB_code_11 | exact SB_code_12 | exact SB_code_13
-      | exact SB_code_14 | exact SB_code_15
+    exacts [SB_code_0, SB_code_1, SB_code_2, SB_code_3, SB_code_4, SB_code_5, SB_code_6, SB_code_7, SB_code_8, SB_code_9, SB_code_10, SB_code_11, SB_code_12, SB_code_13, SB_code_14, SB_code_15]
   have h := hall (x / 8) hhi
   unfold sbCodeOK at h
   have h1 := List.all_eq_true.mp h (x % 8) (List.mem_range.mpr (Nat.mod_lt _ (by norm_num)))
@@ -143,7 +140,7 @@ theorem ec_zero_local (o : Op n1) (off s : ℕ) (hpart : (off, s) ∈ ecPartsOf 
   rw [hw] at hpB
   have hmk := mK_soundL SB SB_idx (fun _ => (0, 0)) w 3
   have hz : (fun _ : ℕ => mPP SB.m (0, 0)) = fun _ => (0 : Pat SB.m × Pat SB.m) := by
-    funext j; simp [mPP, toPat_zero]; rfl
+    funext j; simp [mPP, toPat_zero]
   rw [hz] at hmk
   rw [show (16 : ℕ) = 13 + 3 from rfl, hpB, ← hmk]
   obtain ⟨hw1, hw2⟩ := patBits_lt128 off s (v 13) hslot

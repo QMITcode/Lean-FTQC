@@ -30,15 +30,13 @@ lemma mdelta_congr (L : LType) (u : ℕ × ℕ) (ins ins' : ℕ → ℕ × ℕ)
     (h : ∀ j < 16, ins j = ins' j) : mdelta L u ins = mdelta L u ins' := by
   unfold mdelta; rw [mK_congr L ins ins' u 16 h]
 
-lemma patMask_zero {N m : ℕ} [NeZero N] (mp : List ℕ) :
-    patMask (pullP (N := N) mp m 0) = (0, 0) := by
+lemma patMask_zero {m : ℕ} : patMask (0 : Pat m × Pat m) = (0, 0) := by
   have hz : patBits (fun _ : Fin m => (0 : ZMod 2)) = 0 := by
     apply Nat.eq_of_testBit_eq; intro i
     by_cases hi : i < m
     · rw [patBits_bit _ _ hi]; simp
     · rw [Nat.testBit_lt_two_pow (lt_of_lt_of_le (patBits_lt' _)
         (Nat.pow_le_pow_right (by norm_num) (by omega)))]; simp
-  simp only [patMask, pullP]
   exact Prod.ext hz hz
 
 variable {n1 : ℕ} [NeZero n1] (C1 : Circuit n1) [NeZero (concN C1)]
@@ -70,14 +68,14 @@ theorem loc_one (F : L2Facts C1) (Fs : Finset (Loc (conc C1)))
   · obtain ⟨_, jf, hjf, rf, hrf, hfv, hin⟩ := hf
     obtain ⟨c, r, hc, _, hu, hr0⟩ := u_split C1 F σ hσs t ht p hp 100 (fun ob hob _ => hcl ob hob)
     rw [hr0 hcl] at hu
-    set P := patMask (pullP (mapOf p) (ltypeOf p.1).m (σ f.val)) with hP
+    set P := patMask (pullP (N := concN C1) (mapOf p) (ltypeOf p.1).m (σ f.val)) with hP
     have hins : ∀ j < 16, insM C1 σ t p j = if j = jf then P else (0, 0) := by
       intro j hj
       simp only [insM]
       rw [pulled_single C1 F Fs σ hσ t ht p hp f hR jf rf hjf hrf hfv j hj]
       split_ifs
       · rfl
-      · exact patMask_zero _
+      · exact patMask_zero
     rw [mdelta_congr _ _ _ _ hins, hu, show pxor c (0, 0) = c by simp [pxor]]
     by_cases hP0 : P = (0, 0)
     · rw [show (fun j => if j = jf then P else ((0 : ℕ), (0 : ℕ))) = fun _ => (0, 0) by
@@ -110,11 +108,11 @@ lemma mainPart_zero (o : Op n1) (v : Pat n1 × Pat n1) (hv : SuppIn o.qubits.toF
     (h : mainM (ltypeOf o) (bits2 o v) = (0, 0)) : mainPart o v = 0 := by
   have h1 := fun h' => bitsOf_zero_supp o.qubits v.1 h' hv.1
   have h2 := fun h' => bitsOf_zero_supp o.qubits v.2 h' hv.2
-  cases o <;> simp only [ltypeOf, mainM, LT_pz, LT_px, LT_cx, LT_id, LT_mz, LT_mx, bits2,
-    Prod.mk.injEq] at h <;> simp only [mainPart] <;>
+  cases o <;> simp [ltypeOf, mainM, LT_pz, LT_px, LT_cx, LT_id, LT_mz, LT_mx, bits2,
+    Prod.ext_iff] at h <;> simp only [mainPart] <;>
     first
-    | (rw [h1 h.1]; rfl)
-    | (rw [h2 h.2]; rfl)
+    | (rw [h1 h]; rfl)
+    | (rw [h2 h]; rfl)
     | (exact Prod.ext (h1 h.1) (h2 h.2))
 
 end L2

@@ -23,9 +23,10 @@ lemma blkQ_mem (o : Op n1) (ob : ℕ) (hob : ob ∈ (ltypeOf o).inb) :
     ∃ q ∈ o.qubits, q.val = blkQ o ob := by
   cases o <;> simp only [ltypeOf, LT_pz, LT_px, LT_cx, LT_id, LT_mz, LT_mx, List.mem_cons,
     List.mem_singleton, List.not_mem_nil, or_false] at hob
-  · rcases hob with rfl | rfl
-    · exact ⟨_, by simp [Op.qubits], by simp [blkQ]⟩
-    · exact ⟨_, by simp [Op.qubits], by simp [blkQ]⟩
+  · rename_i c t
+    rcases hob with rfl | rfl
+    · exact ⟨c, by simp [Op.qubits], by simp [blkQ]⟩
+    · exact ⟨t, by simp [Op.qubits], by simp [blkQ]⟩
   all_goals exact ⟨_, by simp [Op.qubits], rfl⟩
 
 lemma inb_notprep (o : Op n1) (ob : ℕ) (hob : ob ∈ (ltypeOf o).inb) : o.isPrep = false := by
@@ -53,20 +54,27 @@ lemma map_out (p : Op n1 × ℕ) (off s : ℕ) (hpart : (off, s) ∈ ecPartsOf p
   intro i hi
   rw [compMap_getD _ _ i (by simp [mapB]; omega)]
   have hb : (mapB off s).getD i 0 = off + i := by
-    simp [mapB, gd_app, gd_mr, hi]
+    simp only [mapB, gd_app, gd_mr, List.length_map, List.length_range, if_pos hi]
   rw [hb]
   obtain ⟨o, e⟩ := p
   cases o <;> simp only [ecPartsOf, List.mem_cons, List.mem_singleton, Prod.mk.injEq,
     List.not_mem_nil, or_false] at hpart
   · obtain ⟨rfl, rfl⟩ := hpart
-    simp [mapOf, locMap, prepMap, blkQ, dataMap, slotMap, gd_app, gd_mr, hi]
+    simp only [mapOf, locMap, prepMap, ecMap, blkQ, dataMap, slotMap, gd_app, gd_mr,
+      List.length_append, List.length_map, List.length_range] <;> split_ifs <;>
+      first | omega | simp_all
   · obtain ⟨rfl, rfl⟩ := hpart
-    simp [mapOf, locMap, prepMap, blkQ, dataMap, slotMap, gd_app, gd_mr, hi]
+    simp only [mapOf, locMap, prepMap, ecMap, blkQ, dataMap, slotMap, gd_app, gd_mr,
+      List.length_append, List.length_map, List.length_range] <;> split_ifs <;>
+      first | omega | simp_all
   · rcases hpart with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-      simp [mapOf, locMap, blkQ, dataMap, slotMap, gd_app, gd_mr, hi] <;> omega
+    simp only [mapOf, locMap, prepMap, ecMap, blkQ, dataMap, slotMap, gd_app, gd_mr,
+      List.length_append, List.length_map, List.length_range] <;> split_ifs <;>
+      first | omega | simp_all
   · obtain ⟨rfl, rfl⟩ := hpart
-    simp [mapOf, locMap, ecMap, blkQ, dataMap, slotMap, gd_app, gd_mr, hi]
-  all_goals exact absurd hpart (by simp)
+    simp only [mapOf, locMap, prepMap, ecMap, blkQ, dataMap, slotMap, gd_app, gd_mr,
+      List.length_append, List.length_map, List.length_range] <;> split_ifs <;>
+      first | omega | simp_all
 
 variable [NeZero n1] (C1 : Circuit n1) [NeZero (concN C1)]
 
@@ -163,7 +171,8 @@ theorem clean_in (F : L2Facts C1) (hV1 : C1.Valid) (Fs : Finset (Loc (conc C1)))
     (fun i hi => by rw [Nat.zero_add, map_out p' part.1 part.2 hpart i hi, hq]) x
   simp only [pow_zero, Nat.div_one] at e
   unfold blkS
-  rw [← e, ← e]
+  simp only [pullP] at hr ⊢
+  rw [e, e] at hr
   exact hr
 
 end L2

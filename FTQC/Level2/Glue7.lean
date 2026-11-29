@@ -36,10 +36,10 @@ lemma ecParts_lt (o : Op n1) (off s : ℕ) (h : (off, s) ∈ ecPartsOf o) :
     s + 22 ≤ (ltypeOf o).m ∧ off + 7 ≤ (ltypeOf o).m := by
   cases o <;> simp only [ecPartsOf, List.mem_cons, List.mem_singleton, Prod.mk.injEq,
     List.not_mem_nil, or_false] at h
-  · obtain ⟨rfl, rfl⟩ := h; decide
-  · obtain ⟨rfl, rfl⟩ := h; decide
-  · rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
-  · obtain ⟨rfl, rfl⟩ := h; decide
+  · obtain ⟨rfl, rfl⟩ := h; simp [ltypeOf, LT_pz]
+  · obtain ⟨rfl, rfl⟩ := h; simp [ltypeOf, LT_px]
+  · rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [ltypeOf, LT_cx]
+  · obtain ⟨rfl, rfl⟩ := h; simp [ltypeOf, LT_id]
   all_goals exact absurd h (by simp)
 
 lemma compMap_len (mp1 mp2 : List ℕ) : (compMap mp1 mp2).length = mp2.length := by

@@ -53,6 +53,7 @@ lemma shared_in (F : L2Facts C1) (t : ℕ) (ht : t < C1.ticks.length) (i i2 : �
     Finset.mem_image.mpr ⟨⟨ob2, by omega⟩, mem_univ _, rfl⟩
   have heq : (gat (mapOf G[i]) ob : Fin (concN C1)) = gat (mapOf G[i2]) ob2 := by
     simp only [gat, e1, e2]
+    rfl
   rw [heq] at hQ1
   exact img_disj_idx C1 G hG i2 i hi2 hi (Ne.symm hne) _ hQ2 hQ1
 

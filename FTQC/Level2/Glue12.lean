@@ -44,7 +44,8 @@ lemma loc_decomp (C : Circuit N) (k : ℕ) (hk : k < C.locs.length) :
     · rw [h0]; simp [segOff]
     · have := Nat.find_min hex (show Nat.find hex - 1 < Nat.find hex by omega)
       rw [show Nat.find hex - 1 + 1 = Nat.find hex by omega] at this; omega
-  simp only [segOff] at ht1
+  rw [show segOff C (Nat.find hex + 1) = segOff C (Nat.find hex) + (seg C (Nat.find hex)).length
+    from rfl] at ht1
   refine ⟨Nat.find hex, htl, k - segOff C (Nat.find hex), by omega, by omega, ?_⟩
   obtain ⟨h', hget⟩ := loc_index C (Nat.find hex) (k - segOff C (Nat.find hex)) htl (by omega)
   rw [← hget]
@@ -89,7 +90,7 @@ lemma img_disj_idx (G : List (Op n1 × ℕ)) (hG : DJ (N := concN C1) G) (i j : 
   have hAB : G = G.take i ++ G[i] :: G.drop (i + 1) := by
     rw [← List.drop_eq_getElem_cons hi, List.take_append_drop]
   have hy : G[j] ∈ G.take i ++ G.drop (i + 1) := by
-    rcases Nat.lt_or_gt_of_ne hij with h | h
+    rcases Nat.lt_or_gt_of_ne hij.symm with h | h
     · exact List.mem_append_left _ (List.mem_iff_getElem.mpr ⟨j, by simp; omega, by simp⟩)
     · refine List.mem_append_right _ (List.mem_iff_getElem.mpr ⟨j - (i + 1), by simp; omega, ?_⟩)
       simp only [List.getElem_drop]
