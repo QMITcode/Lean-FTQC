@@ -121,8 +121,8 @@ def Valid (C : Circuit n) : Prop :=
   (∀ tk ∈ C.ticks, (touched tk).Nodup) ∧
   ((C.ticks.flatten.filter Op.isPrep).flatMap Op.qubits).Perm (List.finRange n) ∧
   ((C.ticks.flatten.filter Op.isMeas).flatMap Op.qubits).Perm (List.finRange n) ∧
-  (∀ k < C.ticks.length, ∀ op ∈ C.ticks[k]!, ∀ q ∈ op.qubits,
-      (op.isPrep = false → q ∈ C.preppedBefore k) ∧ q ∉ C.measuredBefore k)
+  (∀ p ∈ C.ticks.zipIdx, ∀ op ∈ p.1, ∀ q ∈ op.qubits,
+      (op.isPrep = false → q ∈ C.preppedBefore p.2) ∧ q ∉ C.measuredBefore p.2)
 
 end Circuit
 

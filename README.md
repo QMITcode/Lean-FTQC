@@ -2,16 +2,62 @@
 
 Machine-checked theorems about fault-tolerant quantum computing, in Lean 4 with Mathlib.
 
-The repository holds two developments. The first is complete for its example: a bound on the
-logical failure probability of a two-level concatenated program under local-stochastic noise,
-and its evaluation, with no unproved hypothesis about fault propagation, for one two-level
-program on the seven-qubit Steane code. The second is a skeleton: the combinatorial and
-inductive lemmas of the extended-rectangle threshold argument, without the step that links
-them to circuits.
+The repository holds three developments.
+
+1. `FTQC/Quantum` is an end-to-end fault-tolerance theorem with quantum semantics. It is
+   complete for one level-one construction, a logical Bell-pair check on the Steane code. The
+   object is the physical circuit, tick by tick, with every operation and every idle a fault
+   location. The behaviour is Born-rule quantum mechanics. The noise is local-stochastic, and
+   each faulty location may apply an arbitrary isometry of its qubits and an environment. The
+   output is a computed answer read out by noisy measurements.
+2. A two-level development is complete for its example. It bounds the logical failure
+   probability of a two-level concatenated program under local-stochastic noise, with no
+   unproved hypothesis about fault propagation, for one two-level program on the seven-qubit
+   Steane code. It is stated in a binary error-pattern model.
+3. A skeleton holds the combinatorial and inductive lemmas of the extended-rectangle threshold
+   argument, without the step that links them to circuits.
 
 ## What is proved
 
-All statements are restated in two summary files; nothing new is proved there.
+All statements are restated in three summary files; nothing new is proved there.
+
+**`FTQC/MainQuantum.lean`: end-to-end fault tolerance with quantum semantics.** The statement
+`Q.FaultTolerant C D ans U` is defined in `FTQC/Quantum/Defs.lean`, which holds definitions only.
+
+- The circuit `C` is a list of ticks of |0⟩ and |+⟩ preparations, CX gates, and Z and X
+  measurements. Idles are generated for every live qubit a tick does not touch.
+- The fault locations are all of these operations, idles included.
+- A run is a state vector of the qubits and of an arbitrary finite environment. Fresh qubits
+  start in |0⟩, and |+⟩ preparation and X measurement use Hadamards. Measurements are deferred,
+  which is valid because no operation acts on a measured qubit afterwards.
+- The noise is a random fault set `F` drawn from any law with `Pr[G ⊆ F] ≤ p^|G|`; faults need
+  not be independent. Each faulty location then applies an isometry of its own qubits and the
+  environment, chosen by an adversary that knows `F`.
+
+`C`, the decoder `D` and the answer `ans` are fault tolerant with bound `U` if, for every such
+environment, adversary and law, `Pr[D(record) ≠ ans] ≤ U p`.
+
+- `Q.Bell1.faultTolerant`: the logical Bell-pair check is fault tolerant with `U p = 340725 p²`.
+  The circuit has 77 qubits, 19 ticks and 826 locations, of which 462 are idles. It prepares
+  |+⟩_L and |0⟩_L of the Steane code by zero-postselection Goto preparations, applies a
+  transversal logical CX, and runs one round of Steane error correction on both blocks. It then
+  measures Z_L Z_L through a third block and reads X_L X_L from the X-basis readout. The answer
+  is two bits, ideally `0`.
+- `Q.Bell1.nv_twoFaults`: two X faults on block C make the answer wrong with positive
+  probability under the independent law, for every `0 < p < 1`. `nv_noiseless` and
+  `nv_normalized` are the other non-vacuity statements. `Q.PlantedHook.hook_refused` and
+  `Q.PlantedDet.det_refused` show that the kernel checks reject a decoder without the Goto hook
+  corrections, and a random readout claimed as a detector.
+- The general steps, valid for any circuit:
+  - `Q.shift`: a Pauli-inserted run is a signed propagated Pauli times the ideal run.
+  - `Q.detector`: certified parities are deterministic.
+  - `Q.localOp_lift` and `Q.runK_mem_span`: an arbitrary local operator expands in Paulis, and
+    the noisy run lies in the span of Pauli-inserted runs.
+  - `Q.failProb_le`: the failure probability is at most `Pr[Bad]` when all Pauli insertions on
+    fault sets outside `Bad` decode correctly.
+  - `Q.ft_of_checks`: level-one fault tolerance follows from three finite checks computed by
+    the kernel. They are certified detector rows, a noiseless decode, and a backward
+    dynamic-programming pass over every single-location Pauli.
 
 **`FTQC/Main.lean`: the probabilistic closure theorem.** The noise is any law on sets of
 faulty locations such that every set G of locations is entirely faulty with probability at
@@ -60,6 +106,19 @@ any gadget, pair count or threshold value; and the hypotheses of the contraction
 concrete renormalization map. Those are checked on instances by BootLoops `ftqc_gadgets` and
 `ftqc_compose renormalize`, outside Lean.
 
+## What is not proved by the quantum development
+
+- Concatenation. The theorem is proved for a single level, with a bound of order `p²`. A
+  two-level proof needs the level-reduction step of Aliferis, Gottesman and Preskill as a
+  general theorem about concatenated circuits. The level-two Bell check has 324,093 locations,
+  too many for the kernel checks.
+- Non-Clifford gates, and any computation whose ideal output is random. The reduction uses a
+  deterministic answer.
+- Noise outside the stochastic model, such as coherent noise acting at every location or
+  Hamiltonian noise.
+- Adaptive circuits. Corrections are tracked as a Pauli frame, so the classical decoder is a
+  function of the whole record.
+
 ## What is not proved by the closure development
 
 - Anything about another program, code or noise strength.
@@ -89,6 +148,7 @@ concrete renormalization map. Those are checked on instances by BootLoops `ftqc_
 | `FTQC/Circuit` | the pattern model: codes, programs, semantics, the cone theorem at one and two levels |
 | `FTQC/Factory` | the inner and outer purification trees as circuits; filter and acceptance rules proved |
 | `FTQC/Assembly` | one model holding program and trees; every hypothesis discharged; the final theorem |
+| `FTQC/Quantum` | quantum semantics of tick-level CSS circuits (`Defs`), Pauli propagation (`Pauli`, `Shift`), arbitrary faults (`Noise`), bitmask checkers and their soundness (`Check`, `Single`, `DP`, `Decoder`), non-vacuity tools (`NonVac`), the level-one Bell-pair check (`Bell1*`), planted defects (`Planted`) |
 | `FTQC/ExRec` | truncated extended rectangles, factorization of local-stochastic noise over them, the contraction induction, a Reed-Muller check |
 | `FTQC/Check` | sanity lemmas, non-vacuity instances, and an audit that fault sets exist which cause the bounded event |
 | `scripts` | exact rational computations whose results are restated and re-proved in `FTQC/Steane` |
@@ -106,8 +166,14 @@ lake build
 
 The build prints the axioms of the main theorems. Every one depends on at most `propext`,
 `Classical.choice` and `Quot.sound`. The sources contain no `sorry`, no added axiom and no
-`native_decide`; some finite checks use `decide +kernel`. Building the 79 modules takes about
-five minutes on a 12-thread machine once Mathlib is in place.
+`native_decide`; some finite checks use `decide +kernel`. Once Mathlib is in place, building the
+96 modules takes about twelve minutes on a 12-thread machine. The kernel checks of the Bell-pair
+check alone take about five minutes: the single-fault pass about 210 s, the detector
+certificates about 75 s, and validity 13 s.
+
+The data of the Bell-pair check (`FTQC/Quantum/Bell1Data.lean`) is generated by a script in
+the research repository. Nothing in it is trusted: every property used is checked by the
+kernel.
 
 ## License
 

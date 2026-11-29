@@ -1,4 +1,4 @@
--- The whole development. `FTQC.Main` and `FTQC.MainCircuit` restate the main theorems.
+-- The whole development. `FTQC.Main`, `FTQC.MainCircuit` and `FTQC.MainQuantum` restate the main theorems.
 import FTQC.Assembly.AssemblyBasic
 import FTQC.Assembly.AssemblyCov
 import FTQC.Assembly.AssemblyDefs
@@ -57,6 +57,23 @@ import FTQC.Factory.FactoryOuterStep
 import FTQC.Factory.FactoryOuterTree
 import FTQC.Main
 import FTQC.MainCircuit
+import FTQC.MainQuantum
+import FTQC.Quantum.Bell1
+import FTQC.Quantum.Bell1Checks
+import FTQC.Quantum.Bell1Data
+import FTQC.Quantum.Bell1NV
+import FTQC.Quantum.Check
+import FTQC.Quantum.DP
+import FTQC.Quantum.Decoder
+import FTQC.Quantum.Defs
+import FTQC.Quantum.Noise
+import FTQC.Quantum.NonVac
+import FTQC.Quantum.Pauli
+import FTQC.Quantum.Planted.DetData
+import FTQC.Quantum.Planted.HookData
+import FTQC.Quantum.Planted.Refusals
+import FTQC.Quantum.Shift
+import FTQC.Quantum.Single
 import FTQC.Shared.Shared
 import FTQC.Shared.SharedAddr
 import FTQC.Shared.SharedG
