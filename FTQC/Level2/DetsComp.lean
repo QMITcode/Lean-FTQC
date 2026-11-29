@@ -339,7 +339,196 @@ lemma step_enc (hV : C1.Valid) (hPF1 : PrepFirst (opsOf C1)) (hPF : PrepFirst (o
   rw [← h1]
   exact reach_step C1 k hkM u h2
 
+lemma encN_zero (o : Op n1) : encN (ltypeOf o).blk 0 = 0 := by
+  apply Nat.eq_of_testBit_eq; intro i; rw [encN_bit]; simp
+
+lemma genN_shift (o : Op n1) (j g : ℕ) (hj : j < o.qubits.length) (hg : g < 6) :
+    genN [7 * j] g = genN (ltypeOf o).blk (6 * j + g) := by
+  have hblk : (ltypeOf o).blk.getD j 0 = 7 * j := by
+    rw [blk_eq, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range (by
+      rw [nq_eq]; exact hj)]; rfl
+  simp only [genN]
+  rw [show (6 * j + g) % 3 = g % 3 by omega, show (6 * j + g) / 6 = j by omega,
+    show (6 * j + g) % 6 = g % 6 by omega, show g / 6 = 0 by omega, hblk]
+  rfl
+
+/-- **Step: stabilizers.** -/
+lemma step_stab (hV : C1.Valid) (hPF : PrepFirst (opsOf (conc C1))) (k : ℕ)
+    (hk : k < C1.ticks.length)
+    (hG : DJ (N := concN C1) ((MLs C1)[k]'(by rw [MLs_length]; exact hk)))
+    (IH : Good C1 k) (q : Fin n1) (hq : live1 C1 (k + 1) q) (g : ℕ) (hg : g < 6) :
+    Reach C1 (k + 1) (stabG q g) := by
+  have hkM : k < (MLs C1).length := by rw [MLs_length]; exact hk
+  set G := (MLs C1)[k]'hkM with hGdef
+  obtain ⟨o, ho, hqo, hm⟩ := live_next C1 k hk q hq
+  obtain ⟨e, he⟩ := mem_G C1 k hk o ho
+  obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hqo
+  have hoff : 7 * j ∈ (ltypeOf o).outb := by
+    rw [outb_eq o hm, blk_eq]
+    exact List.mem_map.mpr ⟨j, List.mem_range.mpr (by rw [nq_eq]; exact hj), rfl⟩
+  obtain ⟨c, hc, htg, hax, haz⟩ := stabOK_sound _ (ok_parts o).2.2.1 _ hoff g hg
+  have hcok := List.all_eq_true.mp (ok_parts o).1 c hc
+  let u : Pat (concN C1) × Pat (concN C1) := placeP (mapOf (o, e)) (ltypeOf o).m
+    (mPP (ltypeOf o).m (certIn (ltypeOf o).blk (ltypeOf o).inb c))
+  have hu : u = placeP (mapOf (o, e)) (ltypeOf o).m
+      ((c.gens.map fun g => mPP (ltypeOf o).m (genN (ltypeOf o).inb g)).sum +
+        mPP (ltypeOf o).m (0, c.f)) := by
+    simp only [u]
+    rw [certIn_split, hax, haz, encN_zero, add_assoc]
+    rw [show mPP (ltypeOf o).m (0, 0) = 0 by simp [mPP, toPat_zero], zero_add]
+  have h2 : Reach C1 k u := by
+    rw [hu]; exact reach_input C1 hV hPF k hk hG IH (o, e) he c hcok
+  have h1 : propPat (Mf G) u = stabG o.qubits[j] g := by
+    obtain ⟨hio, hins⟩ := inside_Mf G hG (o, e) he
+    simp only [u]
+    rw [place_prop (mapOf (o, e)) (inj_of_DJ G hG (o, e) he) _ _ hio hins,
+      mprop_sound _ _ (fun op hop => ((ok_ops o).2 op hop).1), (certOK_sound _ _ hcok).1, htg,
+      genN_shift o j g hj hg]
+    have := placed_gen G hG (o, e) he (qubits_nodup C1 hV k hk _ ho) (6 * j + g)
+      (by show 6 * j + g < 6 * o.qubits.length; omega)
+    simp only [show (6 * j + g) / 6 = j by omega, show (6 * j + g) % 6 = g by omega] at this
+    exact this
+  rw [← h1]
+  exact reach_step C1 k hkM u h2
+
+/-- **The claim.** -/
+theorem claim (hV : C1.Valid) (hPF1 : PrepFirst (opsOf C1))
+    (hDJ : ∀ G ∈ MLs C1, DJ (N := concN C1) G) (hPF : PrepFirst (opsOf (conc C1))) :
+    ∀ k ≤ C1.ticks.length, Good C1 k := by
+  intro k hk
+  induction k with
+  | zero =>
+    refine ⟨fun P hP => ?_, fun q hq => ?_⟩
+    · obtain ⟨z, rfl⟩ := hP
+      refine ⟨(encP n1 (propPat (ops1B C1 0) (0, z))).2, ?_⟩
+      simp only [opsB, ops1B, List.take_zero, List.map_nil, List.flatten_nil]
+      refine Prod.ext ?_ rfl
+      funext Q; simp [propPat, encP]
+    · simp [live1, Circuit.preppedBefore] at hq
+  | succ k ih =>
+    have hk' : k < C1.ticks.length := by omega
+    have hG := hDJ _ (List.getElem_mem (by rw [MLs_length]; exact hk'))
+    exact ⟨fun P hP => step_enc C1 hV hPF1 hPF k hk' hG (ih (by omega)) P hP,
+      fun q hq g hg => step_stab C1 hV hPF k hk' hG (ih (by omega)) q hq g hg⟩
+
+lemma opsB_all : opsB C1 (MLs C1).length = opsOf (conc C1) := by
+  rw [opsOf_split C1 (MLs C1).length, List.drop_of_length_le le_rfl]; simp
+
+/-- **Template rows are reachable at the end.** -/
+theorem row_reach (hV : C1.Valid) (hPF1 : PrepFirst (opsOf C1))
+    (hDJ : ∀ G ∈ MLs C1, DJ (N := concN C1) G) (hPF : PrepFirst (opsOf (conc C1)))
+    (hML : MeasLast (opsOf (conc C1))) (k : ℕ) (hk : k < C1.ticks.length) (p : Op n1 × ℕ)
+    (hp : p ∈ (MLs C1)[k]'(by rw [MLs_length]; exact hk)) (r : List ℕ)
+    (hr : r ∈ (ltypeOf p.1).rows) :
+    Reach C1 (MLs C1).length (0, rowP (r.map fun i => (mapOf p).getD i 0)) := by
+  have hkM : k < (MLs C1).length := by rw [MLs_length]; exact hk
+  set G := (MLs C1)[k]'hkM with hGdef
+  have hG := hDJ _ (List.getElem_mem hkM)
+  have IH := claim C1 hV hPF1 hDJ hPF k hk.le
+  obtain ⟨c, hc, htx, htz, hax, haz⟩ := rowCovOK_sound _ (ok_parts p.1).2.2.2.1 r hr
+  have hcok := List.all_eq_true.mp (ok_parts p.1).1 c hc
+  have hrs := rowsOK_sound _ (ok_parts p.1).2.2.2.2.1 r hr
+  let u : Pat (concN C1) × Pat (concN C1) := placeP (mapOf p) (ltypeOf p.1).m
+    (mPP (ltypeOf p.1).m (certIn (ltypeOf p.1).blk (ltypeOf p.1).inb c))
+  have hu : u = placeP (mapOf p) (ltypeOf p.1).m
+      ((c.gens.map fun g => mPP (ltypeOf p.1).m (genN (ltypeOf p.1).inb g)).sum +
+        mPP (ltypeOf p.1).m (0, c.f)) := by
+    simp only [u]
+    rw [certIn_split, hax, haz, encN_zero, add_assoc]
+    rw [show mPP (ltypeOf p.1).m (0, 0) = 0 by simp [mPP, toPat_zero], zero_add]
+  have h2 : Reach C1 k u := by
+    rw [hu]; exact reach_input C1 hV hPF k hk hG IH p hp c hcok
+  have h1 : propPat (Mf G) u = (0, rowP (r.map fun i => (mapOf p).getD i 0)) := by
+    obtain ⟨hio, hins⟩ := inside_Mf G hG p hp
+    simp only [u]
+    rw [place_prop (mapOf p) (inj_of_DJ G hG p hp) _ _ hio hins,
+      mprop_sound _ _ (fun op hop => ((ok_ops p.1).2 op hop).1), (certOK_sound _ _ hcok).1, htx, htz]
+    exact placed_row G hG p hp r fun i hi => (hrs i hi).1
+  have h3 := reach_step C1 k hkM u h2
+  rw [h1] at h3
+  let A : Finset (Fin (concN C1)) := (r.map fun i => (gat (mapOf p) i : Fin (concN C1))).toFinset
+  refine reach_persist C1 hML k hkM A _ ?_ ?_ h3
+  · constructor <;> simp only [supported, mem_filter, mem_univ, true_and] <;> intro Q hQ
+    · rfl
+    · simp only [rowP]
+      rw [if_neg]
+      intro hmem
+      obtain ⟨i, hi, he⟩ := List.mem_map.mp hmem
+      apply hQ
+      refine List.mem_toFinset.mpr (List.mem_map.mpr ⟨i, hi, Fin.ext ?_⟩)
+      rw [gat_lt G hG p hp i (hrs i hi).1, he]
+  · intro Q hQ
+    obtain ⟨i, hi, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hQ)
+    obtain ⟨_, x, hx, hxm⟩ := hrs i hi
+    refine ⟨x.toOp (mapOf p), mem_Mf C1 G p hp x hx, ?_, ?_⟩
+    · rcases hxm with rfl | rfl <;> rfl
+    · rcases hxm with rfl | rfl <;> simp [OpN.toOp, Op.qubits, gq, gat]
+
+lemma encP_row (w : ℕ) :
+    (encP n1 ((0 : Pat n1), toPat n1 w) : Pat (concN C1) × Pat (concN C1)) =
+      (0, rowP (encRow n1 w)) := by
+  refine Prod.ext ?_ ?_ <;> funext Q
+  · simp [encP]
+  · simp only [encP, rowP, encRow, List.mem_flatMap, List.mem_filter, List.mem_range, dataMap,
+      List.mem_map]
+    by_cases hlt : Q.val / 7 < n1
+    · rw [dif_pos hlt]
+      simp only [toPat]
+      by_cases hb : w.testBit (Q.val / 7)
+      · rw [if_pos hb, if_pos ⟨Q.val / 7, ⟨hlt, hb⟩, Q.val % 7, Nat.mod_lt _ (by norm_num),
+          by omega⟩]
+      · rw [if_neg hb, if_neg]
+        rintro ⟨q, ⟨_, hq⟩, i, hi, he⟩
+        have : Q.val / 7 = q := by omega
+        exact hb (this ▸ hq)
+    · rw [dif_neg hlt, if_neg]
+      rintro ⟨q, ⟨hq, _⟩, i, hi, he⟩
+      omega
+
+/-- **Encoded level-1 rows are reachable at the end.** -/
+theorem enc_row_reach (hV : C1.Valid) (hPF1 : PrepFirst (opsOf C1))
+    (hDJ : ∀ G ∈ MLs C1, DJ (N := concN C1) G) (hPF : PrepFirst (opsOf (conc C1))) (w : ℕ)
+    (hw : ∃ z1 : Pat n1, propPat (opsOf C1) (0, z1) = (0, toPat n1 w)) :
+    Reach C1 (MLs C1).length (0, rowP (encRow n1 w)) := by
+  have hR1 : Reach1 C1 C1.ticks.length (0, toPat n1 w) := by
+    obtain ⟨z1, hz1⟩ := hw
+    exact ⟨z1, by rw [ops1B, List.take_of_length_le le_rfl]; exact hz1⟩
+  have := (claim C1 hV hPF1 hDJ hPF _ le_rfl).1 _ hR1
+  rw [MLs_length, ← encP_row C1 w]
+  exact this
+
 end Induction
+
+/-! ## The detectors -/
+
+section Final
+
+variable {n1 : ℕ} [NeZero n1] (C1 : Circuit n1) [NeZero (concN C1)]
+
+/-- **Every level-2 row is a detector of the ideal run.** -/
+theorem conc_detector (hV : C1.Valid) (hPF1 : PrepFirst (opsOf C1))
+    (hDJ : ∀ G ∈ MLs C1, DJ (N := concN C1) G) (hPF : PrepFirst (opsOf (conc C1)))
+    (hML : MeasLast (opsOf (conc C1))) (hC2 : CXOk (conc C1)) (rows1 : List ℕ)
+    (hdet1 : ∀ w ∈ rows1, ∃ z1 : Pat n1, propPat (opsOf C1) (0, z1) = (0, toPat n1 w))
+    (w : List ℕ) (hw : w ∈ rows2 C1 rows1) {E : Type*} [Fintype E] (e0 : E → ℂ)
+    (r : Pat (concN C1)) (e : E) (hne : irun (conc C1) (init e0) (conc C1).locs.length r e ≠ 0) :
+    dot (rowP w) r = 0 := by
+  have hR : Reach C1 (MLs C1).length (0, rowP w) := by
+    simp only [rows2, List.mem_append, List.mem_flatMap, List.mem_map] at hw
+    rcases hw with ⟨I, hI, r0, hr0, rfl⟩ | ⟨w1, hw1, rfl⟩
+    · simp only [allInsts, macroInsts_eq, List.mem_flatten, List.mem_map] at hI
+      obtain ⟨_, ⟨G, hG, rfl⟩, hIG⟩ := hI
+      obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hIG
+      obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hG
+      have hk' : k < C1.ticks.length := by rw [← MLs_length]; exact hk
+      exact row_reach C1 hV hPF1 hDJ hPF hML k hk' p hp r0 hr0
+    · exact enc_row_reach C1 hV hPF1 hDJ hPF w1 (hdet1 w1 hw1)
+  obtain ⟨z, hz⟩ := hR
+  rw [opsB_all] at hz
+  exact detector_of_prop (conc C1) hC2 hPF hML z (rowP w) hz e0 r e hne
+
+end Final
+
 
 end L2
 
