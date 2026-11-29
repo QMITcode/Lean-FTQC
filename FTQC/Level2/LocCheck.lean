@@ -136,9 +136,16 @@ def stabOK (L : LType) : Bool :=
 def rowCovOK (L : LType) : Bool :=
   L.rows.all fun r => L.certs.any fun c => c.tx == 0 && c.tz == rowMask r && c.ax == 0 && c.az == 0
 
+/-- the level-1 operation on masks: in range and an involution -/
+def l1OK (L : LType) : Bool :=
+  (List.range (2 ^ L.nq)).all fun bx => (List.range (2 ^ L.nq)).all fun bz =>
+    let r := mprop L.l1 (bx, bz)
+    decide (r.1 < 2 ^ L.nq) && decide (r.2 < 2 ^ L.nq) && mprop L.l1 r == (bx, bz)
+
 /-- **all checks of a type** -/
 def LType.ok (L : LType) : Bool :=
-  opsOK L && freshOK L && rowsOK L && L.certs.all (certOK L) && logOK L && stabOK L && rowCovOK L
+  opsOK L && freshOK L && rowsOK L && L.certs.all (certOK L) && logOK L && stabOK L &&
+    rowCovOK L && l1OK L
 
 theorem LT_pz_ok : LT_pz.ok = true := by decide +kernel
 theorem LT_px_ok : LT_px.ok = true := by decide +kernel

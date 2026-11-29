@@ -126,7 +126,7 @@ lemma ok_ops (o : Op n1) : (ltypeOf o).tpl.length = 16 ∧ ∀ x ∈ (ltypeOf o)
     (∀ i ∈ x.idx, i < (ltypeOf o).m) ∧ ∀ c t, x = .cx c t → c ≠ t := by
   have h := ltypeOf_ok o
   simp only [LType.ok, Bool.and_eq_true] at h
-  exact opsOK_sound _ h.1.1.1.1.1.1
+  exact opsOK_sound _ h.1.1.1.1.1.1.1
 
 /-! ## Inside and outside a location -/
 
