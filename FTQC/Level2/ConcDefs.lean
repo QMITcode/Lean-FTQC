@@ -48,8 +48,11 @@ def dataMap (q : ℕ) : List ℕ := (List.range 7).map (7 * q + ·)
 /-- data block and the 4 extra qubits of a preparation -/
 def prepMap (n1 q : ℕ) : List ℕ := dataMap q ++ (List.range 4).map (7 * n1 + 4 * q + ·)
 
+/-- ancilla slot `e` -/
+def slotMap (n1 e : ℕ) : List ℕ := (List.range 22).map (11 * n1 + 22 * e + ·)
+
 /-- data block and ancilla slot `e` of an error correction -/
-def ecMap (n1 q e : ℕ) : List ℕ := dataMap q ++ (List.range 22).map (11 * n1 + 22 * e + ·)
+def ecMap (n1 q e : ℕ) : List ℕ := dataMap q ++ slotMap n1 e
 
 /-- a correction step of a template: after relative tick `tick`, read the parities of the
 X part over the template rows with indices `keys` (bit `i` of the key from `keys[i]`), look the key
@@ -61,6 +64,19 @@ structure CStep where
   table : List (ℕ × ℕ)
   target : ℕ
   zsec : Bool
+  deriving Repr
+
+/-- a certificate of a location template: a target pattern `(tx, tz)` (bitmasks over local
+qubits), the level-1 preimage `(ax, az)` (bitmasks over the location's level-1 qubits), the
+stabilizer generators of the input blocks used (`6 b + g`: block `b`, generators `0..2` of X type,
+`3..5` of Z type) and a Z mask `f` on qubits prepared inside the template -/
+structure LCert where
+  tx : ℕ
+  tz : ℕ
+  ax : ℕ
+  az : ℕ
+  gens : List ℕ
+  f : ℕ
   deriving Repr
 
 /-- an instance: template ticks, template detector rows (local qubits), template correction

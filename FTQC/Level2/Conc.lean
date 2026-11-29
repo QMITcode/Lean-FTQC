@@ -1,7 +1,7 @@
 /-
 # Level 2: the concatenation map (continued)
 -/
-import FTQC.Level2.Templates
+import FTQC.Level2.Locs
 
 namespace FTQC
 
@@ -11,16 +11,39 @@ namespace L2
 
 variable {n1 : ℕ}
 
-/-- the instances of one level-1 operation, with ancilla slots from `e`; returns the number of
+/-- the location type of a level-1 location -/
+def ltypeOf : Op n1 → LType
+  | .prepZ _ => LT_pz
+  | .prepX _ => LT_px
+  | .cx _ _ => LT_cx
+  | .idle _ => LT_id
+  | .measZ _ => LT_mz
+  | .measX _ => LT_mx
+
+/-- the level-2 qubits of a level-1 location (local qubit `i` is entry `i`), with ancilla slots
+from `e` -/
+def locMap (n1 e : ℕ) : Op n1 → List ℕ
+  | .prepZ q => prepMap n1 q.val ++ slotMap n1 e
+  | .prepX q => prepMap n1 q.val ++ slotMap n1 e
+  | .cx c t => dataMap c.val ++ dataMap t.val ++ slotMap n1 e ++ slotMap n1 (e + 1)
+  | .idle q => ecMap n1 q.val e
+  | .measZ q => dataMap q.val
+  | .measX q => dataMap q.val
+
+/-- the number of ancilla slots of a location -/
+def nslots : Op n1 → ℕ
+  | .prepZ _ => 1
+  | .prepX _ => 1
+  | .cx _ _ => 2
+  | .idle _ => 1
+  | .measZ _ => 0
+  | .measX _ => 0
+
+/-- the instance of one level-1 location (its rectangle followed by the error corrections of its
+output blocks, as one combined template), with ancilla slots from `e`; returns the number of
 slots used -/
-def opInsts (n1 : ℕ) (e : ℕ) : Op n1 → List Inst × ℕ
-  | .prepZ q => ([(tpl_gotoZ, rows_gotoZ, steps_gotoZ, prepMap n1 q.val), (tpl_ec, rows_ec, steps_ec, ecMap n1 q.val e)], 1)
-  | .prepX q => ([(tpl_gotoX, rows_gotoX, steps_gotoX, prepMap n1 q.val), (tpl_ec, rows_ec, steps_ec, ecMap n1 q.val e)], 1)
-  | .cx c t => ([(tpl_cx, rows_cx, [], dataMap c.val ++ dataMap t.val), (tpl_ec, rows_ec, steps_ec, ecMap n1 c.val e),
-                 (tpl_ec, rows_ec, steps_ec, ecMap n1 t.val (e + 1))], 2)
-  | .idle q => ([(tpl_ec, rows_ec, steps_ec, ecMap n1 q.val e)], 1)
-  | .measZ q => ([(tpl_measZ, rows_measZ, [], dataMap q.val)], 0)
-  | .measX q => ([(tpl_measX, rows_measX, [], dataMap q.val)], 0)
+def opInsts (n1 : ℕ) (e : ℕ) (o : Op n1) : List Inst × ℕ :=
+  ([((ltypeOf o).tpl, (ltypeOf o).rows, (ltypeOf o).steps, locMap n1 e o)], nslots o)
 
 /-- the instances of a list of level-1 operations -/
 def listInsts (n1 : ℕ) : ℕ → List (Op n1) → List Inst × ℕ
