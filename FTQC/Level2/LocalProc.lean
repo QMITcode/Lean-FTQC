@@ -77,6 +77,138 @@ theorem KprocFrom_shift (Cl : Circuit m) (ls : List GStep) (ins : ℕ → Pat m 
 
 end Shift
 
+/-! ## Local corrected frames on bitmasks -/
+
+section Mask
+
+variable {n1 : ℕ}
+
+/-- the key of a step, read from an X mask -/
+def mkey (L : LType) (keys : List ℕ) (x : ℕ) : ℕ :=
+  keys.foldr (fun i acc => Nat.bit (parN L.m (rowMask (L.rows.getD i []) &&& x)) acc) 0
+
+/-- the corrections of tick `t`, read from an X mask -/
+def mcorr (L : LType) (t : ℕ) (x : ℕ) : ℕ × ℕ :=
+  (L.steps.filter fun s => s.tick == t).foldr (fun s acc =>
+    let msk := (lookupT (mkey L s.keys x) s.table % 128) * 2 ^ s.target
+    if s.zsec then (acc.1, acc.2 ^^^ msk) else (acc.1 ^^^ msk, acc.2)) (0, 0)
+
+/-- the local corrected frame on bitmasks -/
+def mK (L : LType) (ins : ℕ → ℕ × ℕ) (v0 : ℕ × ℕ) : ℕ → ℕ × ℕ
+  | 0 => v0
+  | t + 1 =>
+    let v := mprop (L.tpl.getD t []) (mK L ins v0 t)
+    let v' := (v.1 ^^^ (ins t).1, v.2 ^^^ (ins t).2)
+    let c := mcorr L t v'.1
+    (v'.1 ^^^ c.1, v'.2 ^^^ c.2)
+
+lemma mPP_xor2 (m : ℕ) (v a : ℕ × ℕ) : mPP m (v.1 ^^^ a.1, v.2 ^^^ a.2) = mPP m v + mPP m a := by
+  simp only [mPP, toPat_xor]; rfl
+
+lemma mPP_step_z (m : ℕ) (F : ℕ × ℕ) (msk : ℕ) :
+    mPP m (F.1, F.2 ^^^ msk) = mPP m F + mPP m (0, msk) := by
+  simp only [mPP, toPat_xor, toPat_zero]; ext <;> simp
+
+lemma mPP_step_x (m : ℕ) (F : ℕ × ℕ) (msk : ℕ) :
+    mPP m (F.1 ^^^ msk, F.2) = mPP m F + mPP m (msk, 0) := by
+  simp only [mPP, toPat_xor, toPat_zero]; ext <;> simp
+
+lemma tickOps_locCirc (o : Op n1) (t : ℕ) :
+    tickOps (locCirc o) t = ((ltypeOf o).tpl.getD t []).map (OpN.loc (ltypeOf o).m) := by
+  simp only [tickOps, locCirc, List.getD_eq_getElem?_getD, List.getElem?_map]
+  rcases (ltypeOf o).tpl[t]? with _ | tk <;> rfl
+
+lemma rowP_toPat (m : ℕ) (r : List ℕ) : (rowP r : Pat m) = toPat m (rowMask r) := by
+  funext q
+  simp only [rowP, toPat, rowMask_bit, decide_eq_true_eq]
+
+lemma keyN_locStep (L : LType) (s : CStep) (x : ℕ) :
+    keyN (locStep L s) (toPat L.m x) = mkey L s.keys x := by
+  unfold keyN mkey locStep
+  simp only
+  generalize s.keys = l
+  induction l with
+  | nil => rfl
+  | cons i l ih =>
+    rw [List.map_cons, List.foldr_cons, List.foldr_cons, ih, rowP_toPat, dot_toPat, Nat.land_comm]
+    congr 1
+    cases parN L.m (x &&& rowMask (L.rows.getD i [])) <;> rfl
+
+lemma blockPat_mask (m target M : ℕ) :
+    (blockPat ((List.range 7).map (target + ·)) M : Pat m) = toPat m ((M % 128) * 2 ^ target) := by
+  funext i
+  simp only [blockPat, toPat, Nat.testBit_mul_two_pow, show (128 : ℕ) = 2 ^ 7 from rfl,
+    Nat.testBit_mod_two_pow, List.any_eq_true, List.mem_range, Bool.and_eq_true, beq_iff_eq]
+  have hiff : (∃ j, j < 7 ∧ M.testBit j = true ∧ ((List.range 7).map (target + ·)).getD j 0 = i.val) ↔
+      (target ≤ i.val ∧ i.val - target < 7 ∧ M.testBit (i.val - target) = true) := by
+    constructor
+    · rintro ⟨j, hj, hb, he⟩
+      rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hj] at he
+      simp at he
+      refine ⟨by omega, by omega, ?_⟩
+      rw [show i.val - target = j by omega]; exact hb
+    · rintro ⟨h1, h2, h3⟩
+      refine ⟨i.val - target, h2, h3, ?_⟩
+      rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range h2]
+      simp; omega
+  by_cases h : ∃ j, j < 7 ∧ M.testBit j = true ∧ ((List.range 7).map (target + ·)).getD j 0 = i.val
+  · rw [if_pos h]
+    obtain ⟨h1, h2, h3⟩ := hiff.mp h
+    simp [h1, h2, h3]
+  · rw [if_neg h]
+    have : ¬ (target ≤ i.val ∧ i.val - target < 7 ∧ M.testBit (i.val - target) = true) :=
+      fun h' => h (hiff.mpr h')
+    by_cases h1 : target ≤ i.val <;> by_cases h2 : i.val - target < 7 <;> simp_all
+
+lemma corrPat_locStep (L : LType) (s : CStep) (key : ℕ) :
+    corrPat (locStep L s) key = mPP L.m (if s.zsec then (0, (lookupT key s.table % 128) * 2 ^ s.target)
+      else ((lookupT key s.table % 128) * 2 ^ s.target, 0)) := by
+  unfold corrPat
+  simp only [locStep]
+  split_ifs <;> simp [mPP, blockPat_mask, toPat_zero]
+
+lemma corrAt_locSteps (L : LType) (t x : ℕ) (y : Pat L.m) :
+    corrAt (locSteps L) t (toPat L.m x, y) = mPP L.m (mcorr L t x) := by
+  unfold corrAt mcorr locSteps
+  rw [List.filter_map, List.map_map]
+  have hf : ((fun s : GStep => s.tick == t) ∘ locStep L) = fun s : CStep => s.tick == t := by
+    funext s; rfl
+  rw [hf]
+  generalize L.steps.filter (fun s => s.tick == t) = l
+  induction l with
+  | nil => simp [mPP, toPat_zero]; rfl
+  | cons s l ih =>
+    rw [List.map_cons, List.sum_cons, List.foldr_cons, ih]
+    simp only [Function.comp, keyN_locStep, corrPat_locStep]
+    split_ifs
+    · rw [mPP_step_z]; abel
+    · rw [mPP_step_x]; abel
+
+/-- **The bitmask frame is the local corrected frame.** -/
+theorem mK_sound (o : Op n1) (ins : ℕ → ℕ × ℕ) (v0 : ℕ × ℕ) :
+    ∀ t, mPP (ltypeOf o).m (mK (ltypeOf o) ins v0 t) =
+      KprocFrom (locCirc o) (locSteps (ltypeOf o)) (fun j => mPP (ltypeOf o).m (ins j))
+        (mPP (ltypeOf o).m v0) t := by
+  intro t
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    simp only [mK, KprocFrom]
+    rw [← ih, tickOps_locCirc, mprop_sound _ _ (fun op hop => ((ok_ops o).2 op (by
+      rw [List.getD_eq_getElem?_getD] at hop
+      rcases h : (ltypeOf o).tpl[t]? with _ | tk
+      · rw [h] at hop; simp at hop
+      · rw [h, Option.getD_some] at hop
+        exact List.mem_flatten.mpr ⟨tk, List.mem_of_getElem? h, hop⟩)).1)]
+    rw [← mPP_xor2]
+    set v' := ((mprop ((ltypeOf o).tpl.getD t []) (mK (ltypeOf o) ins v0 t)).1 ^^^ (ins t).1,
+      (mprop ((ltypeOf o).tpl.getD t []) (mK (ltypeOf o) ins v0 t)).2 ^^^ (ins t).2)
+    rw [show mPP (ltypeOf o).m v' = (toPat (ltypeOf o).m v'.1, toPat (ltypeOf o).m v'.2) from rfl,
+      corrAt_locSteps, show (toPat (ltypeOf o).m v'.1, toPat (ltypeOf o).m v'.2) = mPP (ltypeOf o).m v'
+      from rfl, ← mPP_xor2]
+
+end Mask
+
 end L2
 
 end Q
