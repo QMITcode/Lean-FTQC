@@ -23,6 +23,12 @@ open Finset
 
 deriving instance DecidableEq for GStep
 
+instance instDecInside {n : ℕ} (op : Op n) (Q : Finset (Fin n)) : Decidable (op.Inside Q) := by
+  unfold Op.Inside; infer_instance
+
+instance instDecOutside {n : ℕ} (op : Op n) (Q : Finset (Fin n)) : Decidable (op.Outside Q) := by
+  unfold Op.Outside; infer_instance
+
 /-- the local circuit of a template -/
 def locCircL (L : LType) [NeZero L.m] : Circuit L.m :=
   ⟨L.tpl.map fun tk => tk.map (OpN.loc L.m)⟩
