@@ -35,6 +35,10 @@ import FTQC.Cover.ModeClosed
 import FTQC.Cover.ModesEval
 import FTQC.Cover.ModesTree
 import FTQC.Cover.Substitution
+import FTQC.ExRec.Contraction
+import FTQC.ExRec.Factorization
+import FTQC.ExRec.RM15
+import FTQC.ExRec.TruncatedRegions
 import FTQC.Factory.FactoryInnerGood
 import FTQC.Factory.FactoryInnerLeaf
 import FTQC.Factory.FactoryInnerPack

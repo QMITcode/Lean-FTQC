@@ -2,10 +2,12 @@
 
 Machine-checked theorems about fault-tolerant quantum computing, in Lean 4 with Mathlib.
 
-The repository currently holds one development: a bound on the logical failure probability of
-a two-level concatenated program under local-stochastic noise, and its evaluation, with no
-unproved hypothesis about fault propagation, for one two-level program on the seven-qubit
-Steane code.
+The repository holds two developments. The first is complete for its example: a bound on the
+logical failure probability of a two-level concatenated program under local-stochastic noise,
+and its evaluation, with no unproved hypothesis about fault propagation, for one two-level
+program on the seven-qubit Steane code. The second is a skeleton: the combinatorial and
+inductive lemmas of the extended-rectangle threshold argument, without the step that links
+them to circuits.
 
 ## What is proved
 
@@ -36,7 +38,29 @@ assumed to succeed. For every adversary and every local-stochastic noise of weig
 `FTQC.Main.steane_circuit_Z` is the Z-type statement that holds: the Z logical value of the
 output is a gauge term, a logical Z carried by the encoded |0⟩, on which it acts trivially.
 
-## What is not proved
+**`FTQC/ExRec`: lemmas of the extended-rectangle argument.** These are general statements
+with no particular code or gadget set in them.
+
+- `ExRec.inTrunc_disjoint`, `ExRec.inTrunc_anti`, `ExRec.inTrunc_iff_cutOwner`: on any circuit
+  graph, the truncated extended rectangles of the vertices of a set are pairwise disjoint,
+  shrink when the set grows, and are exactly the parts of a partition of the circuit.
+- `ExRec.bad_set_bound`: under local-stochastic noise, if every vertex of a set `T` has an
+  event covered by fault sets inside its truncated rectangle, all these events occur together
+  with probability at most the product of the cover weights (`ε ^ |T|` for a uniform bound).
+  This uses the same noise condition and cover algebra as the closure theorem.
+- `ExRec.doubly_exponential_contraction`: a monotone map of failure bounds that scales
+  quadratically along a vector `u` and does not increase it sends a start below `η • u` to
+  below `η ^ (2 ^ k) • u` after `k` levels.
+- `ExRec.rm15_pair_third`: in the fifteen-qubit Reed-Muller code, every two-wire error has
+  the syndrome of a single error on a third wire.
+
+Not proved in `FTQC/ExRec`: that a failing extended rectangle contains a malignant fault set
+in its truncated rectangle (the level-reduction step of Aliferis, Gottesman and Preskill);
+any gadget, pair count or threshold value; and the hypotheses of the contraction lemma for a
+concrete renormalization map. Those are checked on instances by BootLoops `ftqc_gadgets` and
+`ftqc_compose renormalize`, outside Lean.
+
+## What is not proved by the closure development
 
 - Anything about another program, code or noise strength.
 - The link from binary error patterns to quantum states. The pattern model is the starting
@@ -65,6 +89,7 @@ output is a gauge term, a logical Z carried by the encoded |0⟩, on which it ac
 | `FTQC/Circuit` | the pattern model: codes, programs, semantics, the cone theorem at one and two levels |
 | `FTQC/Factory` | the inner and outer purification trees as circuits; filter and acceptance rules proved |
 | `FTQC/Assembly` | one model holding program and trees; every hypothesis discharged; the final theorem |
+| `FTQC/ExRec` | truncated extended rectangles, factorization of local-stochastic noise over them, the contraction induction, a Reed-Muller check |
 | `FTQC/Check` | sanity lemmas, non-vacuity instances, and an audit that fault sets exist which cause the bounded event |
 | `scripts` | exact rational computations whose results are restated and re-proved in `FTQC/Steane` |
 
@@ -81,7 +106,7 @@ lake build
 
 The build prints the axioms of the main theorems. Every one depends on at most `propext`,
 `Classical.choice` and `Quot.sound`. The sources contain no `sorry`, no added axiom and no
-`native_decide`; some finite checks use `decide +kernel`. Building the 75 modules takes about
+`native_decide`; some finite checks use `decide +kernel`. Building the 79 modules takes about
 five minutes on a 12-thread machine once Mathlib is in place.
 
 ## License
