@@ -16,6 +16,10 @@ The repository holds three developments.
    probability of a two-level concatenated program under local-stochastic noise, with no
    unproved hypothesis about fault propagation, for one two-level program on the seven-qubit
    Steane code. It is stated in a binary error-pattern model.
+   `FTQC/Level2` extends it to level two: `Q.L2.faultTolerant2` for the concatenated
+   Bell-pair check (21,945 qubits, 304 ticks, about 307,000 fault locations), with the bound
+   `C(N,3) p³`, `N` the number of level-two locations: any two faults are harmless. Summary in
+   `FTQC/MainLevel2.lean` (not in the default target: its kernel checks take hours).
 3. A skeleton holds the combinatorial and inductive lemmas of the extended-rectangle threshold
    argument, without the step that links them to circuits.
 
