@@ -207,6 +207,30 @@ theorem mK_sound (o : Op n1) (ins : ℕ → ℕ × ℕ) (v0 : ℕ × ℕ) :
       corrAt_locSteps, show (toPat (ltypeOf o).m v'.1, toPat (ltypeOf o).m v'.2) = mPP (ltypeOf o).m v'
       from rfl, ← mPP_xor2]
 
+/-- one tick on bitmasks -/
+def mtick (L : LType) (ins : ℕ → ℕ × ℕ) (v : ℕ × ℕ) (t : ℕ) : ℕ × ℕ :=
+  let w := mprop (L.tpl.getD t []) v
+  let w' := (w.1 ^^^ (ins t).1, w.2 ^^^ (ins t).2)
+  let c := mcorr L t w'.1
+  (w'.1 ^^^ c.1, w'.2 ^^^ c.2)
+
+/-- the local corrected frame from tick `a` to tick `a + b`, started from `v` -/
+def mKfrom (L : LType) (ins : ℕ → ℕ × ℕ) (v : ℕ × ℕ) (a b : ℕ) : ℕ × ℕ :=
+  (List.range' a b).foldl (mtick L ins) v
+
+lemma mK_succ (L : LType) (ins : ℕ → ℕ × ℕ) (v0 : ℕ × ℕ) (t : ℕ) :
+    mK L ins v0 (t + 1) = mtick L ins (mK L ins v0 t) t := rfl
+
+lemma mK_split (L : LType) (ins : ℕ → ℕ × ℕ) (v0 : ℕ × ℕ) (a : ℕ) :
+    ∀ b, mK L ins v0 (a + b) = mKfrom L ins (mK L ins v0 a) a b := by
+  intro b
+  induction b with
+  | zero => rfl
+  | succ b ih =>
+    rw [show a + (b + 1) = (a + b) + 1 by omega, mK_succ, ih, mKfrom, mKfrom,
+      List.range'_concat, List.foldl_append]
+    simp
+
 end Mask
 
 end L2
