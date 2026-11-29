@@ -28,18 +28,20 @@ lemma dot_rowP_congr (w : List ℕ) (x y : Pat N) (h : ∀ q : Fin N, q.val ∈ 
 /-- the level-1 record of decoded blocks -/
 def rec1 [NeZero N] (n1 : ℕ) (K : Pat N) : Pat n1 := fun q => recBit K q.val
 
-lemma dot_toPat_fun (w : ℕ) (f : ℕ → ZMod 2) : ∀ n : ℕ,
-    dot (toPat n w) (fun q : Fin n => f q.val) = (((List.range n).filter fun q => w.testBit q).map f).sum := by
-  intro n
+lemma list_sum_range {β : Type*} [AddCommMonoid β] (g : ℕ → β) (n : ℕ) :
+    ((List.range n).map g).sum = ∑ i ∈ Finset.range n, g i := by
   induction n with
-  | zero => simp [dot]
-  | succ n ih =>
-    unfold dot at ih ⊢
-    rw [Fin.sum_univ_castSucc]
-    simp only [Fin.val_castSucc, Fin.val_last, toPat] at ih ⊢
-    rw [ih, List.range_succ, List.filter_append, List.map_append, List.sum_append]
-    congr 1
-    by_cases h : w.testBit n <;> simp [h]
+  | zero => rfl
+  | succ n ih => rw [List.range_succ, List.map_append, List.sum_append, ih, Finset.sum_range_succ]; simp
+
+lemma dot_toPat_fun (w : ℕ) (f : ℕ → ZMod 2) (n : ℕ) :
+    dot (toPat n w) (fun q : Fin n => f q.val) = (((List.range n).filter fun q => w.testBit q).map f).sum := by
+  unfold dot toPat
+  rw [Fin.sum_univ_eq_sum_range (fun i => (if w.testBit i then (1 : ZMod 2) else 0) * f i) n,
+    ← list_sum_range, sum_filter_map]
+  congr 1
+  refine List.map_congr_left fun i _ => ?_
+  by_cases h : w.testBit i <;> simp [h]
 
 lemma detBits_rec1 [NeZero N] (n1 : ℕ) (rows1 : List ℕ) (K : Pat N) :
     detBits rows1 (rec1 n1 K) = rows1.foldr (fun w acc => Nat.bit (decide

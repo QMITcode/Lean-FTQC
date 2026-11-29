@@ -272,6 +272,29 @@ theorem titer_frame {n : ℕ} (C : Circuit n) (hC : CXOk C) (F : TF) (hF : F.Ok 
     · rw [s2, i2, i1]; simp only [phase, hlt, dif_pos, Pi.zero_apply, Prod.snd_zero, dot_zero_left,
         add_zero]; ring
 
+/-! ## A forcing pass for the kernel -/
+
+/-- the entries an operation changes, compared with themselves: evaluating this forces them -/
+def touchedOK {n : ℕ} (F : TF) (op : Op n) : Bool :=
+  match op with
+  | .cx c t => BT.get dep F.t c.val == BT.get dep F.t c.val &&
+      BT.get dep F.t t.val == BT.get dep F.t t.val
+  | .prepX q => BT.get dep F.t q.val == BT.get dep F.t q.val && F.s == F.s
+  | .measX q => BT.get dep F.t q.val == BT.get dep F.t q.val && F.s == F.s
+  | _ => true
+
+/-- the pass, written so that the kernel evaluates every step before the next -/
+def titerF {n : ℕ} : List (Op n) → TF → TF
+  | [], F => F
+  | op :: ops, F =>
+    let F' := tstep F op
+    if touchedOK F' op then titerF ops F' else titerF ops F'
+
+theorem titerF_eq {n : ℕ} (ops : List (Op n)) (F : TF) : titerF ops F = titer ops F := by
+  induction ops generalizing F with
+  | nil => rfl
+  | cons op ops ih => simp only [titerF, titer, List.foldl_cons]; split <;> exact ih _
+
 end L2
 
 end Q
