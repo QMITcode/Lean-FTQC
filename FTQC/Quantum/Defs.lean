@@ -1,8 +1,10 @@
 /-
 # Quantum semantics of tick-level CSS circuits under stochastic local noise
 
-This file is part of the frozen specification of the end-to-end theorems (`FTQC/Quantum/Spec.lean`).
-It contains definitions only.
+This file is the specification of the end-to-end theorems: it contains definitions only, and
+`FaultTolerant` at the end is the statement that the instances prove. Note that the statement
+says nothing without the decoder: a constant decoder satisfies it for every valid circuit; the
+content of an instance is in its decoder (see `Bell1Meaning.lean`).
 
 **Circuits.** A circuit on `n` qubits is a list of ticks; a tick is a list of operations on
 disjoint qubits: `prepZ` (|0⟩), `prepX` (|+⟩), `cx c t`, `measZ`, `measX`. Every live qubit that a
@@ -25,7 +27,10 @@ the qubit, so measuring then or at the end gives the same joint record distribut
 law `P`. Given `F`, each faulty location applies, after its ideal operation, an arbitrary
 isometry `adv F ℓ` of (its qubits) ⊗ (environment); the operation may depend on all of `F`, and
 the environment, prepared in a state `env0 F`, carries arbitrary correlations between faulty
-locations and over time. Pauli faults, depolarizing faults, coherent faults at faulty locations
+locations and over time. Faults act after their location's operation; this loses nothing,
+because a fault before an operation is a fault after the previous operation on the same qubits
+(every live qubit has a location in every tick, idles included). Isometries on a finite
+environment realize every CPTP map by Stinespring dilation (not formalized here). Pauli faults, depolarizing faults, coherent faults at faulty locations
 and leakage into the environment are special cases. The only hypothesis on `P` used by the
 theorems is the local-stochastic condition `CoverAlgebra.LS`: `Pr[G ⊆ F] ≤ ∏_{ℓ ∈ G} w ℓ`.
 -/

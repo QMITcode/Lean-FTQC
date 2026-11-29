@@ -5,7 +5,9 @@ Machine-checked theorems about fault-tolerant quantum computing, in Lean 4 with 
 The repository holds three developments.
 
 1. `FTQC/Quantum` is an end-to-end fault-tolerance theorem with quantum semantics. It is
-   complete for one level-one construction, a logical Bell-pair check on the Steane code. The
+   complete for one level-one construction, a logical Bell-pair check on the Steane code: one
+   level, a check with a known answer (not an algorithm with random output), stochastic noise,
+   and a crude bound `C(826,2) p²` that is below `p` only for `p < 2.9 × 10⁻⁶`. The
    object is the physical circuit, tick by tick, with every operation and every idle a fault
    location. The behaviour is Born-rule quantum mechanics. The noise is local-stochastic, and
    each faulty location may apply an arbitrary isometry of its qubits and an environment. The
@@ -43,8 +45,13 @@ environment, adversary and law, `Pr[D(record) ≠ ans] ≤ U p`.
   transversal logical CX, and runs one round of Steane error correction on both blocks. It then
   measures Z_L Z_L through a third block and reads X_L X_L from the X-basis readout. The answer
   is two bits, ideally `0`.
-- `Q.Bell1.nv_twoFaults`: two X faults on block C make the answer wrong with positive
-  probability under the independent law, for every `0 < p < 1`. `nv_noiseless` and
+- `Q.Bell1.D_trivial`: what the decoder means. A constant decoder satisfies `FaultTolerant`
+  for every valid circuit, so the content is the decoder; this hand-written theorem says that
+  on trivial syndromes `D` returns the Z-readout parity of block C (Z_L Z_L) plus twice the
+  X-readout parity of blocks A and B (X_L X_L).
+- `Q.Bell1.nv_twoFaults`, `Q.Bell1.nv_twoFaultsXX`: two X faults on block C, or at the X readout
+  of block A, make the answer wrong with positive probability under the independent law, for
+  every `0 < p < 1`; they flip the Z_L Z_L and the X_L X_L bit respectively. `nv_noiseless` and
   `nv_normalized` are the other non-vacuity statements. `Q.PlantedHook.hook_refused` and
   `Q.PlantedDet.det_refused` show that the kernel checks reject a decoder without the Goto hook
   corrections, and a random readout claimed as a detector.
@@ -115,7 +122,10 @@ concrete renormalization map. Those are checked on instances by BootLoops `ftqc_
 - Non-Clifford gates, and any computation whose ideal output is random. The reduction uses a
   deterministic answer.
 - Noise outside the stochastic model, such as coherent noise acting at every location or
-  Hamiltonian noise.
+  Hamiltonian noise. Coherent noise of amplitude `ε` enters only with `p` of order `ε`.
+- Density matrices and CPTP maps as such. Faults are isometries on a finite environment; CPTP
+  faults follow by Stinespring dilation, which is not formalized.
+- Qubit reuse. Each qubit is prepared and measured once.
 - Adaptive circuits. Corrections are tracked as a Pauli frame, so the classical decoder is a
   function of the whole record.
 
@@ -167,7 +177,7 @@ lake build
 The build prints the axioms of the main theorems. Every one depends on at most `propext`,
 `Classical.choice` and `Quot.sound`. The sources contain no `sorry`, no added axiom and no
 `native_decide`; some finite checks use `decide +kernel`. Once Mathlib is in place, building the
-96 modules takes about twelve minutes on a 12-thread machine. The kernel checks of the Bell-pair
+99 modules takes about twelve minutes on a 12-thread machine. The kernel checks of the Bell-pair
 check alone take about five minutes: the single-fault pass about 210 s, the detector
 certificates about 75 s, and validity 13 s.
 

@@ -61,7 +61,9 @@ import FTQC.MainQuantum
 import FTQC.Quantum.Bell1
 import FTQC.Quantum.Bell1Checks
 import FTQC.Quantum.Bell1Data
+import FTQC.Quantum.Bell1Meaning
 import FTQC.Quantum.Bell1NV
+import FTQC.Quantum.Bell1NV2
 import FTQC.Quantum.Check
 import FTQC.Quantum.DP
 import FTQC.Quantum.Decoder

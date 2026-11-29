@@ -35,9 +35,24 @@ check on the Steane code (77 qubits, 19 ticks, 826 locations of which 462 idles,
 zero-postselection Goto preparations, one round of Steane error correction, Z_L Z_L measured
 through a third block, X_L X_L read from the X-basis readout of both blocks) is fault tolerant
 with `U p = 340725 p²`. `Q.Bell1.nv_twoFaults`: two X faults at the readout of block C make the
-answer wrong with positive probability under the independent law, for every `0 < p < 1`.
+answer wrong with positive probability under the independent law, for every `0 < p < 1`;
+`Q.Bell1.nv_twoFaultsXX` does the same with two faults at the X readout of block A, and
+`zz_value`, `xx_value` show that the two witnesses flip different output bits.
+
+**What the decoder means** (`FTQC/Quantum/Bell1Meaning.lean`). The definition alone certifies
+nothing: `FaultTolerant C (fun _ => ans) ans (fun _ => 0)` holds for every valid circuit. The
+content is the decoder `D`. `Q.Bell1.D_trivial` states by hand what it returns on records with
+trivial syndromes: the Z-readout parity of block C (the measured Z_L Z_L) plus twice the
+X-readout parity of blocks A and B (the measured X_L X_L).
+
+**Scope.** One level; a bound `C(826,2) p²` that is below `p` only for `p < 2.9 × 10⁻⁶`; a
+deterministic answer (a logical-state check, not an algorithm with random output); stochastic
+noise (coherent noise of amplitude `ε` at every location enters only with `p` of order `ε`);
+isometric faults on a finite environment (CPTP faults through Stinespring dilation, which is
+not formalized here); noiseless classical decoding; no qubit reuse.
 -/
-import FTQC.Quantum.Bell1NV
+import FTQC.Quantum.Bell1NV2
+import FTQC.Quantum.Bell1Meaning
 import FTQC.Quantum.Planted.Refusals
 
 namespace FTQC
@@ -53,11 +68,17 @@ namespace FTQC
 #check @Q.Bell1.nv_normalized
 #check @Q.Bell1.nv_noiseless
 #check @Q.Bell1.nv_twoFaults
+#check @Q.Bell1.nv_twoFaultsXX
+#check @Q.Bell1.zz_value
+#check @Q.Bell1.xx_value
+#check @Q.Bell1.D_trivial
 #check @Q.PlantedHook.hook_refused
 #check @Q.PlantedDet.det_refused
 
 #print axioms Q.Bell1.faultTolerant
 #print axioms Q.Bell1.nv_twoFaults
+#print axioms Q.Bell1.nv_twoFaultsXX
+#print axioms Q.Bell1.D_trivial
 #print axioms Q.PlantedHook.hook_refused
 
 end FTQC
