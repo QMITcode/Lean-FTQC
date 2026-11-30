@@ -163,6 +163,7 @@ concrete renormalization map. Those are checked on instances by BootLoops `ftqc_
 | `FTQC/Factory` | the inner and outer purification trees as circuits; filter and acceptance rules proved |
 | `FTQC/Assembly` | one model holding program and trees; every hypothesis discharged; the final theorem |
 | `FTQC/Quantum` | quantum semantics of tick-level CSS circuits (`Defs`), Pauli propagation (`Pauli`, `Shift`), arbitrary faults (`Noise`), bitmask checkers and their soundness (`Check`, `Single`, `DP`, `Decoder`), non-vacuity tools (`NonVac`), the level-one Bell-pair check (`Bell1*`), planted defects (`Planted`) |
+| `FTQC/HighRate` | `ZMod 4` Clifford+`prepT` extension (`PauliZ4`), extended gate set & phase tracking (`QuantumExt`), Born-rule total-variation bound (`RandomOutput`), Proposition 7.1 circuit-distance & $t=1$ backward DP & orbit-refutation CSS distance certificates (`DistanceCert`), planted-defect checks (`PlantedChecks`) |
 | `FTQC/ExRec` | truncated extended rectangles, factorization of local-stochastic noise over them, the contraction induction, a Reed-Muller check |
 | `FTQC/Check` | sanity lemmas, non-vacuity instances, and an audit that fault sets exist which cause the bounded event |
 | `scripts` | exact rational computations whose results are restated and re-proved in `FTQC/Steane` |
