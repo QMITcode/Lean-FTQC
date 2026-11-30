@@ -1,20 +1,27 @@
 /-
-# Adversarial Planted-Defect Regression Checks (`P1`–`P2`, growing through Stage 4)
+# Adversarial Planted-Defect Regression Checks (`P1`–`P4`)
 
 Every planted defect in the fault-tolerance pipeline must be provably rejected by Lean kernel
 certificates:
 * **Plant P1 (bad syndrome detector parity)**: swapping a syndrome bit in `p1GadgetBadRows`
-  causes `detsOKH = false` (proved below in `plant_P1_bad_detector_rejected`), whereas
-  the valid parity row passes (`p1Gadget_valid_detector`).
+  causes `detsOKH = false` (`plant_P1_bad_detector_rejected`), whereas `p1GadgetGoodRows` passes.
 * **Plant P2 (unflagged BB18 weight-6 hook collision)**: omitting flag ancillas from the
   parallel `[[18, 4, 4]]` syndrome schedule leaves `detsOKH = true` while universally refuting
   `chkFHLUT ... dec = true` for EVERY `dec : ℕ → ℕ` (`plant_P2_unflagged_bb18_rejected`).
+* **Plant P3 (non-causal online decoder)**: window `0` reads classical slot `1` before slot `1`
+  is measured at tick `3` (`plant_P3_acausal_decoder_rejected` and `plant_P3_not_causal`).
+* **Plant P4 (missing overlap boundary buffer)**: a single-round (`T = 1`) decoder without an
+  overlap buffer fails `checkWindowStep` (`plant_P4_missing_boundary_rejected`), whereas an
+  overlapping `T = 2` schedule passes (`p4GoodBoundary_accepted`), and carryover + boundary
+  measurement fault produces a weight-`2` residual (`plant_P4_single_round_collision`).
 -/
 import Mathlib
 import FTQC.HighRate.DistanceCert
 import FTQC.HighRate.SymmetryDP
 import FTQC.HighRate.BB18Memory
 import FTQC.HighRate.BB18Extractor
+import FTQC.HighRate.Adaptive
+import FTQC.HighRate.WindowedCluster
 
 namespace FTQC
 namespace HR
@@ -193,6 +200,69 @@ theorem plant_P2_unflagged_bb18_rejected :
 
 end PlantedP2
 
+section PlantedP3
+
+def p3Circ : CircuitH 2 where
+  ticks :=
+    [ [.prepZ 0, .prepZ 1]
+    , [.measZ 0]
+    , []
+    , [.measZ 1]
+    ]
+
+def p3CausalGoodProto : AdaptiveProtocol 2 2 Bool where
+  winTick := fun w => if w.val = 0 then 2 else 4
+  winReadSlots := fun w => if w.val = 0 then [0] else [0, 1]
+  branchCirc := fun _ => p3Circ
+  extractBranch := fun _ w => w.val = 0
+
+def p3AcausalProto : AdaptiveProtocol 2 2 Bool where
+  winTick := fun w => if w.val = 0 then 2 else 4
+  winReadSlots := fun w => if w.val = 0 then [1] else [0, 1]
+  branchCirc := fun _ => p3Circ
+  extractBranch := fun _ w => w.val = 0
+
+theorem p3CausalGood_accepted : p3CausalGoodProto.causalOK p3Circ = true := by
+  decide +kernel
+
+theorem p3CausalGood_causal : p3CausalGoodProto.Causal p3Circ :=
+  (p3CausalGoodProto.causalOK_iff p3Circ).mp p3CausalGood_accepted
+
+theorem plant_P3_acausal_decoder_rejected : p3AcausalProto.causalOK p3Circ = false := by
+  decide +kernel
+
+theorem plant_P3_not_causal : ¬ p3AcausalProto.Causal p3Circ := by
+  rw [← p3AcausalProto.causalOK_iff p3Circ, plant_P3_acausal_decoder_rejected]
+  decide
+
+end PlantedP3
+
+section PlantedP4
+
+def p4Commit (s : ℕ) : ℕ × ℕ :=
+  if s = 1 then (1, 0)
+  else if s = 3 then (2, 0)
+  else if s = 2 then (4, 0)
+  else (0, 0)
+
+def p4SingleFaults : List (ℕ × ℕ × ℕ) :=
+  [(0, 0, 0), (1, 1, 0), (3, 2, 0), (2, 4, 0), (1, 0, 0), (3, 0, 0), (2, 0, 0)]
+
+theorem p4GoodBoundary_accepted :
+    checkWindowStep 3 2 [(0, 0)] p4SingleFaults p4Commit = true := by
+  decide +kernel
+
+theorem plant_P4_missing_boundary_rejected :
+    checkWindowStep 3 1 [(0, 0)] p4SingleFaults p4Commit = false := by
+  decide +kernel
+
+theorem plant_P4_single_round_collision :
+    checkWindowStep 3 2 [(2, 3)] [(1, 0, 0)] p4Commit = false ∧
+      maskWeight 3 (2 ^^^ 0 ^^^ (p4Commit (3 ^^^ 1)).1) = 2 := by
+  decide +kernel
+
+end PlantedP4
+
 end HR
 end FTQC
 
@@ -214,3 +284,9 @@ end FTQC
 #print axioms FTQC.HR.p1Gadget_valid_detector
 #print axioms FTQC.HR.plant_P1_bad_detector_rejected
 #print axioms FTQC.HR.plant_P2_unflagged_bb18_rejected
+#print axioms FTQC.HR.p3CausalGood_causal
+#print axioms FTQC.HR.plant_P3_acausal_decoder_rejected
+#print axioms FTQC.HR.plant_P3_not_causal
+#print axioms FTQC.HR.p4GoodBoundary_accepted
+#print axioms FTQC.HR.plant_P4_missing_boundary_rejected
+#print axioms FTQC.HR.plant_P4_single_round_collision
