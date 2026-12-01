@@ -57,6 +57,7 @@ import FTQC.Factory.FactoryOuterStep
 import FTQC.Factory.FactoryOuterTree
 import FTQC.Main
 import FTQC.MainCircuit
+import FTQC.MainHighRate
 import FTQC.MainQuantum
 import FTQC.Quantum.Bell1
 import FTQC.Quantum.Bell1Checks
