@@ -15,6 +15,11 @@ namespace AuditJudge
 #print axioms FTQC.JudgeSoundness.placed_factory_stage2_bayes_soundness
 #print axioms FTQC.JudgeSoundness.placed_factory_T1_exact
 
+#print axioms FTQC.JudgeSoundness.knill_endpoint_closed_partition_multi_epoch_soundness
+#print axioms FTQC.JudgeSoundness.placed_factory_retry_exhaustion_coin_LS_soundness
+#print axioms FTQC.JudgeSoundness.placed_factory_stage2_bayes_LS_soundness
+#print axioms FTQC.JudgeSoundness.placed_factory_T1_LS_exact
+
 end AuditJudge
 
 end FTQC
